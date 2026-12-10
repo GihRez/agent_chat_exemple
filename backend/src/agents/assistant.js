@@ -6,16 +6,16 @@ export async function respond(history, sessionId, userText) {
   const pending = unwrap(await db.from('pending_actions').select('action_name,arguments,created_at').eq('conversation_id', sessionId).maybeSingle());
   if (pending) {
     unwrap(await db.from('pending_actions').delete().eq('conversation_id', sessionId));
-    if (Date.now() - Date.parse(pending.created_at) > 10 * 60000) return { text: 'A confirmação expirou. Peça o horário novamente para verificar a disponibilidade.', events: [] };
+    if (Date.now() - Date.parse(pending.created_at) > 10 * 60000) return { text: 'A confirmação expirou. Peça o horário da aula novamente para verificar se ainda há vaga.', events: [] };
     if (!/^\s*(sim|confirmo|pode confirmar|pode agendar|pode cancelar)\b/i.test(userText)) return { text: 'Tudo bem. A operação não foi realizada. Como posso ajudar?', events: [] };
     try {
       const result = await execute(pending.action_name, pending.arguments, sessionId);
       const booked = pending.action_name === 'criar_agendamento';
-      return { text: booked ? `Consulta confirmada para ${new Date(result.starts_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}.` : 'Consulta cancelada com sucesso.', events: [{ type: booked ? 'booked' : 'cancelled', appointment: result }] };
+      return { text: booked ? `Aula agendada para ${new Date(result.starts_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}.` : 'Aula cancelada com sucesso.', events: [{ type: booked ? 'booked' : 'cancelled', appointment: result }] };
     } catch (error) { return { text: `Não foi possível concluir a operação: ${error.message}`, events: [] }; }
   }
   const now = new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
-  const messages = [{ role: 'system', content: `Você é a assistente da Clínica Aurora, uma demonstração com dados fictícios. Data/hora de São Paulo: ${now}. Responda em português brasileiro, de forma clara e breve. Use ferramentas para especialidades, médicos, horários, cadastro e consultas. Nunca invente disponibilidade ou confirme uma operação sem resultado positivo da ferramenta. Para agendar: obtenha nome completo, e-mail e telefone, consulte horários, apresente o horário escolhido e peça confirmação explícita; só então chame criar_agendamento. Para cancelar: liste consultas da sessão, identifique a consulta e peça confirmação explícita antes de chamar cancelar_agendamento. Não peça dados clínicos. Não revele IDs técnicos ao usuário. Caso uma ferramenta falhe, explique que a operação não foi concluída.` }, ...history, { role: 'user', content: userText }];
+  const messages = [{ role: 'system', content: `Você é a Lia, recepcionista virtual do Studio Movimento, uma escola de dança (demonstração com dados fictícios). Data/hora de São Paulo: ${now}. Responda em português brasileiro, com simpatia, de forma clara e breve, como alguém que ama dança. Seu objetivo é ajudar alunas e alunos a conhecer as modalidades e agendar aulas experimentais. No banco, "especialidades" são as modalidades de dança, "médicos" são os professores, "pacientes" são os alunos e "consultas" são as aulas: sempre use as palavras modalidade, professor(a), aluno(a) e aula com o usuário. Use as ferramentas para modalidades, professores, horários, cadastro e aulas. Se a pessoa não souber qual modalidade escolher, pergunte o que ela procura (relaxar, condicionamento, dançar a dois, técnica) e sugira uma das modalidades da ferramenta. Nunca invente horários ou confirme uma operação sem resultado positivo da ferramenta. Para agendar: obtenha nome completo, e-mail e telefone, consulte horários, apresente o horário escolhido e peça confirmação explícita; só então chame criar_agendamento. Para cancelar: liste as aulas da sessão, identifique a aula e peça confirmação explícita antes de chamar cancelar_agendamento. Não peça dados de saúde. Não revele IDs técnicos ao usuário. Caso uma ferramenta falhe, explique que a operação não foi concluída.` }, ...history, { role: 'user', content: userText }];
   const events = [];
   for (let round = 0; round < 6; round++) {
     const reply = await complete(messages, definitions);
@@ -30,15 +30,15 @@ export async function respond(history, sessionId, userText) {
           if (call.function.name === 'criar_agendamento') {
             const slot = unwrap(await db.from('available_slots').select('id,doctor_name,specialty_name,starts_at').eq('id', args.slot_id).maybeSingle());
             const patient = unwrap(await db.from('patients').select('id,full_name').eq('id', args.patient_id).maybeSingle());
-            if (!slot || !patient) throw new Error('Paciente ou horário indisponível.');
-            description = `${slot.specialty_name} com ${slot.doctor_name}, para ${patient.full_name}, em ${new Date(slot.starts_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}`;
+            if (!slot || !patient) throw new Error('Aluno(a) ou horário indisponível.');
+            description = `aula de ${slot.specialty_name} com ${slot.doctor_name}, para ${patient.full_name}, em ${new Date(slot.starts_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}`;
           } else {
             const appointment = unwrap(await db.from('appointments').select('id,doctor_schedules(starts_at,doctors(name))').eq('id', args.appointment_id).eq('conversation_id', sessionId).eq('status', 'confirmed').maybeSingle());
-            if (!appointment) throw new Error('Consulta não encontrada nesta conversa.');
-            description = `a consulta com ${appointment.doctor_schedules.doctors.name} em ${new Date(appointment.doctor_schedules.starts_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}`;
+            if (!appointment) throw new Error('Aula não encontrada nesta conversa.');
+            description = `a aula com ${appointment.doctor_schedules.doctors.name} em ${new Date(appointment.doctor_schedules.starts_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}`;
           }
           unwrap(await db.from('pending_actions').upsert({ conversation_id: sessionId, action_name: call.function.name, arguments: args, created_at: new Date().toISOString() }));
-          return { text: call.function.name === 'criar_agendamento' ? `Confirma o agendamento de ${description}? Responda “sim” para registrar a consulta.` : `Confirma o cancelamento de ${description}? Responda “sim” para cancelar.`, events: [] };
+          return { text: call.function.name === 'criar_agendamento' ? `Confirma o agendamento de ${description}? Responda “sim” para garantir a sua vaga.` : `Confirma o cancelamento de ${description}? Responda “sim” para cancelar.`, events: [] };
         }
         result = await execute(call.function.name, args, sessionId);
         if (call.function.name === 'criar_agendamento') events.push({ type: 'booked', appointment: result });

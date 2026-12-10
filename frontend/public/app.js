@@ -15,7 +15,7 @@ function addMessage(content, kind) {
 }
 function addEvent(event) {
   const card = document.createElement('div'); card.className = 'appointment';
-  const title = document.createElement('strong'); title.textContent = event.type === 'booked' ? '✓ Consulta confirmada' : '✓ Consulta cancelada';
+  const title = document.createElement('strong'); title.textContent = event.type === 'booked' ? '✓ Aula agendada' : '✓ Aula cancelada';
   const detail = document.createElement('span'); detail.textContent = event.appointment?.starts_at ? new Date(event.appointment.starts_at).toLocaleString('pt-BR', { dateStyle: 'full', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }) : 'Operação registrada no sistema.';
   card.append(title, detail); messages.append(card); messages.scrollTop = messages.scrollHeight;
 }

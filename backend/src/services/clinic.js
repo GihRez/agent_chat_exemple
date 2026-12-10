@@ -16,7 +16,7 @@ export const clinic = {
     return unwrap(await query);
   },
   async availability(args) {
-    const { doctor_id, specialty_id, from, to } = z.object({ doctor_id: id.optional(), specialty_id: id.optional(), from: date, to: date }).refine(v => v.doctor_id || v.specialty_id, 'Informe médico ou especialidade').refine(v => v.from <= v.to && (Date.parse(v.to) - Date.parse(v.from)) <= 31 * 86400000, 'Período máximo: 31 dias').parse(args);
+    const { doctor_id, specialty_id, from, to } = z.object({ doctor_id: id.optional(), specialty_id: id.optional(), from: date, to: date }).refine(v => v.doctor_id || v.specialty_id, 'Informe professor ou modalidade').refine(v => v.from <= v.to && (Date.parse(v.to) - Date.parse(v.from)) <= 31 * 86400000, 'Período máximo: 31 dias').parse(args);
     let query = db.from('available_slots').select('id,doctor_id,doctor_name,specialty_id,specialty_name,starts_at,ends_at').gte('starts_at', `${from}T00:00:00-03:00`).lt('starts_at', `${to}T23:59:59-03:00`).order('starts_at').limit(40);
     if (doctor_id) query = query.eq('doctor_id', doctor_id);
     if (specialty_id) query = query.eq('specialty_id', specialty_id);

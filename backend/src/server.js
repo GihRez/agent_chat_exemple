@@ -24,7 +24,7 @@ app.get('/api/conversations/:id/messages', async (req, res) => {
 });
 app.post('/api/chat', async (req, res) => {
   try {
-    const input = z.object({ sessionId: z.uuid().optional(), message: z.string().trim().min(1).max(2000) }).parse(req.body);
+    const input = z.object({ sessionId: z.uuid().nullish(), message: z.string().trim().min(1).max(2000) }).parse(req.body);
     let sessionId = input.sessionId;
     if (sessionId) {
       const session = unwrap(await db.from('conversations').select('id').eq('id', sessionId).maybeSingle());
@@ -44,4 +44,4 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 app.get('/{*splat}', (_req, res) => res.sendFile(join(publicDir, 'index.html')));
-app.listen(config().port, () => console.log(`Clínica IA em http://localhost:${config().port}`));
+app.listen(config().port, () => console.log(`Studio Movimento em http://localhost:${config().port}`));

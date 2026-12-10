@@ -1,4 +1,22 @@
-# Clínica Aurora — agente de agendamento
+# Studio Movimento — agente de IA para agendamento de aulas de dança
+
+Projeto da disciplina de Cloud e Inteligência Artificial (Uniube), adaptado do exemplo de agendamento de consultas médicas do professor.
+
+**O que mudou em relação ao original:**
+
+- **Finalidade:** o agente deixou de agendar consultas médicas e passou a agendar aulas experimentais em uma escola de dança fictícia, o Studio Movimento.
+- **Comportamento:** a assistente agora se chama Lia. Ela apresenta as modalidades (Dança do Ventre, Jazz, Ballet e Dança de Salão) e mostra os horários com vaga. Também ajuda quem não sabe qual modalidade escolher e agenda ou cancela aulas com confirmação explícita.
+- **Banco de dados (Supabase):** os dados de exemplo agora são modalidades de dança, professores e horários de aula de 1 hora (manhã e noite, de segunda a sábado). A estrutura das tabelas e as funções transacionais foram reaproveitadas.
+- **Interface:** textos, nome, atalhos e mensagens adaptados para a escola de dança.
+- **Correção de bug:** o servidor recusava a primeira mensagem do chat ("Mensagem inválida"), porque o site envia `sessionId: null` quando ainda não existe conversa. Em `backend/src/server.js`, a validação foi trocada de `z.uuid().optional()` para `z.uuid().nullish()`.
+
+Tecnologias: Node.js + Express, OpenRouter (modelo de IA com *tool calling*), Supabase (PostgreSQL) e GitHub Codespaces.
+
+---
+
+## Documentação do projeto original
+
+### Clínica Aurora — agente de agendamento
 
 Aplicação didática com frontend HTML/CSS/JavaScript, API Express, OpenRouter com tool calling e Supabase PostgreSQL. Usa apenas dados fictícios. A chave de serviço do Supabase e a chave do OpenRouter ficam no backend.
 

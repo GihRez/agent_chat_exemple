@@ -1,4 +1,7 @@
--- Execute no SQL Editor do Supabase. Dados de demonstração, sem informações médicas reais.
+-- Studio Movimento: agente de agendamento de aulas de dança.
+-- Execute no SQL Editor do Supabase. Dados fictícios de demonstração.
+-- Tabelas reaproveitadas do projeto original: specialties = modalidades de dança, doctors = professoras,
+-- doctor_schedules = horários de aula, patients = alunas, appointments = aulas agendadas.
 create extension if not exists pgcrypto;
 create table if not exists specialties (id uuid primary key default gen_random_uuid(), name text not null unique, description text);
 create table if not exists doctors (id uuid primary key default gen_random_uuid(), name text not null, specialty_id uuid not null references specialties(id), active boolean not null default true);
@@ -39,14 +42,14 @@ begin
 end $$;
 
 insert into specialties(name,description) values
-('Cardiologia','Saúde do coração'),('Dermatologia','Cuidados com a pele'),('Pediatria','Saúde infantil'),('Ortopedia','Ossos e articulações') on conflict(name) do nothing;
+('Dança do Ventre','Técnica, postura e expressão com ritmos árabes'),('Jazz','Coreografias com energia, giros e saltos'),('Ballet','Base clássica: postura, alongamento e técnica'),('Dança de Salão','Forró, samba de gafieira e bolero, em dupla') on conflict(name) do nothing;
 insert into doctors(name,specialty_id)
-select seed.name, s.id from (values ('Dra. Ana Lima','Cardiologia'),('Dr. Bruno Costa','Dermatologia'),('Dra. Clara Mendes','Pediatria'),('Dr. Daniel Rocha','Ortopedia')) seed(name,specialty) join specialties s on s.name=seed.specialty
+select seed.name, s.id from (values ('Profa. Ana Lima','Dança do Ventre'),('Profa. Beatriz Costa','Jazz'),('Profa. Clara Mendes','Ballet'),('Prof. Daniel Rocha','Dança de Salão')) seed(name,specialty) join specialties s on s.name=seed.specialty
 where not exists (select 1 from doctors d where d.name=seed.name);
 insert into doctor_schedules(doctor_id,starts_at,ends_at)
-select d.id, (current_date + day.n + time_slot.h) at time zone 'America/Sao_Paulo', (current_date + day.n + time_slot.h + interval '30 minutes') at time zone 'America/Sao_Paulo'
-from doctors d cross join generate_series(1,21) day(n) cross join (values (time '09:00'),(time '10:00'),(time '14:00'),(time '15:00')) time_slot(h)
-where extract(isodow from current_date + day.n) between 1 and 5
+select d.id, (current_date + day.n + time_slot.h) at time zone 'America/Sao_Paulo', (current_date + day.n + time_slot.h + interval '1 hour') at time zone 'America/Sao_Paulo'
+from doctors d cross join generate_series(1,21) day(n) cross join (values (time '09:00'),(time '18:00'),(time '19:00'),(time '20:00')) time_slot(h)
+where extract(isodow from current_date + day.n) between 1 and 6
 on conflict(doctor_id,starts_at) do nothing;
 
 alter table patients enable row level security;
